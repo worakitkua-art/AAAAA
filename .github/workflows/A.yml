@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>โปรแกรมรายรับ - รายจ่าย</title>
+<style>
+    body {
+        font-family: Tahoma, sans-serif;
+        background: #f2f2f2;
+        padding: 20px;
+    }
+    .container {
+        max-width: 700px;
+        background: #fff;
+        padding: 20px;
+        margin: auto;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 { text-align: center; }
+    input, select, button {
+        width: 100%;
+        padding: 8px;
+        margin: 5px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: center;
+    }
+    th {
+        background: #4CAF50;
+        color: #fff;
+    }
+    .income { color: green; }
+    .expense { color: red; }
+    .summary {
+        margin-top: 10px;
+        font-size: 18px;
+        text-align: right;
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h2>โปรแกรมบันทึกรายรับ - รายจ่าย</h2>
+
+    <label>วันที่</label>
+    <input type="date" id="date">
+
+    <label>รายการ</label>
+    <input type="text" id="desc" placeholder="เช่น ค่าอาหาร">
+
+    <label>ประเภท</label>
+    <select id="type">
+        <option value="income">รายรับ</option>
+        <option value="expense">รายจ่าย</option>
+    </select>
+
+    <label>จำนวนเงิน</label>
+    <input type="number" id="amount">
+
+    <button onclick="addItem()">บันทึก</button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>วันที่</th>
+                <th>รายการ</th>
+                <th>ประเภท</th>
+                <th>จำนวนเงิน</th>
+                <th>ลบ</th>
+            </tr>
+        </thead>
+        <tbody id="list"></tbody>
+    </table>
+
+    <div class="summary">
+        รายรับ: <span id="totalIncome">0</span> |
+        รายจ่าย: <span id="totalExpense">0</span> |
+        คงเหลือ: <span id="balance">0</span>
+    </div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("finance")) || [];
+
+function save() {
+    localStorage.setItem("finance", JSON.stringify(data));
+}
+
+function render() {
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+    let income = 0, expense = 0;
+
+    data.forEach((item, index) => {
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${item.date}</td>
+            <td>${item.desc}</td>
+            <td class="${item.type}">
+                ${item.type === "income" ? "รายรับ" : "รายจ่าย"}
+            </td>
+            <td class="${item.type}">
+                ${item.amount.toLocaleString()}
+            </td>
+            <td>
+                <button onclick="removeItem(${index})">X</button>
+            </td>
+        `;
+        list.appendChild(tr);
+
+        item.type === "income" ? income += item.amount : expense += item.amount;
+    });
+
+    document.getElementById("totalIncome").innerText = income.toLocaleString();
+    document.getElementById("totalExpense").innerText = expense.toLocaleString();
+    document.getElementById("balance").innerText = (income - expense).toLocaleString();
+}
+
+function addItem() {
+    let item = {
+        date: date.value,
+        desc: desc.value,
+        type: type.value,
+        amount: Number(amount.value)
+    };
+
+    if (!item.date || !item.desc || !item.amount) {
+        alert("กรุณากรอกข้อมูลให้ครบ");
+        return;
+    }
+
+    data.push(item);
+    save();
+    render();
+
+    desc.value = "";
+    amount.value = "";
+}
+
+function removeItem(index) {
+    if (confirm("ลบรายการนี้หรือไม่?")) {
+        data.splice(index, 1);
+        save();
+        render();
+    }
+}
+
+render();
+</script>
+</body>
+</html>
